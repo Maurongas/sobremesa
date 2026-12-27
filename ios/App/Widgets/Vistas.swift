@@ -27,7 +27,7 @@ extension Image { func enColor() -> some View { Group { if #available(iOS 18.0, 
 
 struct Mar: View { let ancho: CGFloat; var body: some View { Papel.dibujo("mar").enColor().frame(width: ancho, height: ancho * 400 / 1100) } }
 struct Tira: View { let t: String; let s: CGFloat; var body: some View { Text(t).font(.system(size: s, weight: .bold)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, s * 0.45).padding(.vertical, s * 0.14).background(Papel.tinta) } }
-struct Nota: View { let t: String; let s: CGFloat; var body: some View { Text(t).font(Papel.mano(s)).foregroundStyle(Papel.tinta).fixedSize().frame(height: s * 1.05).padding(.horizontal, s * 0.5).padding(.vertical, s * 0.16).background(Papel.postit).shadow(color: .black.opacity(0.3), radius: 2, y: 1.5).rotationEffect(.degrees(-3)) } }
+struct Nota: View { let t: String; let s: CGFloat; var body: some View { Text(t).font(Papel.mano(s)).foregroundStyle(Papel.tinta).fixedSize().frame(height: s * 1.05).padding(.horizontal, s * 0.5).padding(.vertical, s * 0.16).background { Papel.postit.shadow(color: .black.opacity(0.3), radius: 2, y: 1.5) }.rotationEffect(.degrees(-3)) } }
 struct Huecas: View { let s: CGFloat; var body: some View { HStack(spacing: s * 0.1) { ForEach(0..<5, id: \.self) { i in Papel.dibujo("hueca").enColor().frame(width: s, height: s).rotationEffect(.degrees(Double((i * 7) % 5) * 5 - 10)) } } } }
 /// Un renglón de cartel. League Gothic trae mucho aire arriba y abajo: aquí se le quita para que los renglones queden apretados.
 struct Renglon: View { let t: String; let s: CGFloat; var body: some View { Text(t).font(Papel.cartel(s)).foregroundStyle(Papel.rojo).lineLimit(1).minimumScaleFactor(0.5).fixedSize(horizontal: false, vertical: true).frame(height: s * 0.9) } }
@@ -36,12 +36,12 @@ struct Renglon: View { let t: String; let s: CGFloat; var body: some View { Text
 struct RegistrarVista: View {
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width, h = g.size.height, largo = w > h * 1.5, taza = h * (largo ? 0.94 : 0.56), mar = w * (largo ? 1.06 : 1.6), letra = h * (largo ? 0.37 : 0.255)
+            let w = g.size.width, h = g.size.height, largo = w > h * 1.5, taza = h * (largo ? 0.94 : 0.56), mar = w * (largo ? 1.06 : 1.6), letra = h * (largo ? 0.35 : 0.245)
             ZStack {
                 Color.white
                 Papel.dibujo("taza").enColor().frame(width: taza, height: taza).rotationEffect(.degrees(-8)).position(x: w * (largo ? 0.68 : 0.42), y: h * (largo ? 0.5 : 0.73))
                 Mar(ancho: mar).position(x: w / 2, y: h * (largo ? 0.77 : 0.8) + mar * 200 / 1100)
-                VStack(alignment: largo ? .leading : .center, spacing: 0) { Renglon(t: "¿A CUÁL", s: letra); Renglon(t: "FUIMOS?", s: letra) }.fixedSize().frame(width: w, height: h, alignment: largo ? .topLeading : .top).offset(x: largo ? h * 0.14 : 0, y: h * (largo ? 0.08 : 0.055))
+                VStack(alignment: largo ? .leading : .center, spacing: letra * 0.1) { Renglon(t: "¿A CUÁL", s: letra); Renglon(t: "FUIMOS?", s: letra) }.fixedSize().frame(width: w, height: h, alignment: largo ? .topLeading : .top).offset(x: largo ? h * 0.14 : 0, y: h * (largo ? 0.08 : 0.055))
                 Papel.dibujo("estrella").enColor().frame(width: h * 0.33, height: h * 0.33).rotationEffect(.degrees(10)).position(x: w * (largo ? 0.885 : 0.8), y: h * (largo ? 0.27 : 0.77))
             }.frame(width: w, height: h).clipped()
         }
@@ -89,8 +89,8 @@ struct CafeDeHoyVista: View {
         return ZStack {
             Papel.dibujo("carton").enColor().scaledToFill().frame(width: w, height: h).clipped()
             Mar(ancho: w * 1.05).position(x: w / 2, y: h * 0.9 + w * 1.05 * 200 / 1100)
-            cara(f, f).padding(h * 0.021).background(.white).shadow(color: .black.opacity(0.35), radius: 4, y: 3).rotationEffect(.degrees(-2)).position(x: w * 0.5, y: h * 0.6)
-            VStack(spacing: -h * 0.004) { ForEach(partes(nombre.uppercased(), 15, 2), id: \.offset) { r in Renglon(t: r.element, s: h * 0.125).padding(.horizontal, h * 0.028).padding(.vertical, h * 0.008).background(.white).shadow(color: .black.opacity(0.3), radius: 2, y: 1.5).rotationEffect(.degrees(r.offset == 0 ? -1.4 : 1)).offset(x: r.offset == 0 ? -h * 0.014 : h * 0.014) } }.frame(width: w * 0.92, height: h, alignment: .top).offset(y: h * 0.05)
+            cara(f, f).padding(h * 0.021).background { Color.white.shadow(color: .black.opacity(0.35), radius: 4, y: 3) }.rotationEffect(.degrees(-2)).position(x: w * 0.5, y: h * 0.6)
+            VStack(spacing: -h * 0.004) { ForEach(partes(nombre.uppercased(), 15, 2), id: \.offset) { r in Renglon(t: r.element, s: h * 0.125).padding(.horizontal, h * 0.028).padding(.vertical, h * 0.008).background { Color.white.shadow(color: .black.opacity(0.3), radius: 2, y: 1.5) }.rotationEffect(.degrees(r.offset == 0 ? -1.4 : 1)).offset(x: r.offset == 0 ? -h * 0.014 : h * 0.014) } }.frame(width: w * 0.92, height: h, alignment: .top).offset(y: h * 0.05)
             Nota(t: "Café de hoy", s: h * 0.062).position(x: w * 0.25, y: h * 0.42)
             Papel.dibujo("estrella").enColor().frame(width: h * 0.23, height: h * 0.23).rotationEffect(.degrees(10)).position(x: w * 0.82, y: h * 0.78)
             Tira(t: donde, s: h * 0.036).frame(maxWidth: w * 0.6).position(x: w * 0.44, y: h * 0.855)
