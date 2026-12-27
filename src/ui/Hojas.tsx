@@ -8,7 +8,7 @@ import { useIr } from '../lib/ir';
 import { candidatos, leerLista, PARECE } from '../lib/lista';
 import type { Visita } from '../lib/rubrica';
 import { nivel, pegar } from '../lib/sonido';
-import { bajar } from '../lib/compartir';
+import { mandarArchivo } from '../lib/compartir';
 import { Foto } from './Foto';
 import { Cartel, Estrellas, Sub } from './Papel';
 
@@ -50,7 +50,7 @@ export function Pegar() {
 
 export function Ajustes() {
   const { sonido, poner, lista, ocultos, ocultar, visitas, respaldado, actualizar, puntos } = useApp(), cafes = useCafes(), { avisar } = useIr(), abre = useRef<HTMLInputElement>(null), [pide, ponPide] = useState<File>(), escondidos = cafes.filter((c) => ocultos[c.id]);
-  const guardar = async () => { try { const b = await respaldar(), nombre = `sobremesa-${new Date().toLocaleDateString('sv-SE')}.json`, f = new File([b], nombre, { type: 'application/json' }); if (navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] }); else bajar(b, nombre); poner({ respaldado: Date.now() }); } catch (e) { if ((e as Error).name !== 'AbortError') avisar('No se pudo hacer el respaldo. Intenta otra vez.'); } };
+  const guardar = async () => { try { const f = new File([await respaldar()], `sobremesa-${new Date().toLocaleDateString('sv-SE')}.json`, { type: 'application/json' }); if (await mandarArchivo(f) !== 'nada') poner({ respaldado: Date.now() }); } catch { avisar('No se pudo hacer el respaldo. Intenta otra vez.'); } };
   return <div className="ajustes"><Cartel color={COLOR.negro}>Ajustes</Cartel>
     <section><h2>Respaldo</h2><p>Todo vive en este iPhone: {visitas.length} {visitas.length === 1 ? 'visita' : 'visitas'} con sus fotos. Si borras la app se pierde, así que guarda una copia en Archivos de vez en cuando.</p>{respaldado > 0 && <p className="de">Última copia: {new Date(respaldado).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}.</p>}<div className="par"><button className="boton" onClick={() => void guardar()}>Guardar copia</button><button className="boton hueco" onClick={() => abre.current?.click()}>Recuperar</button></div>
       <input ref={abre} type="file" accept=".json,application/json" hidden onChange={(e) => { ponPide(e.target.files?.[0]); e.target.value = ''; }} />{pide && <div className="aviso-serio"><p>Lo que hay ahora se cambia por lo que trae «{pide.name}».</p><div className="par"><button className="boton" onClick={async () => { try { await recuperar(pide); avisar('Listo, ya está todo de vuelta.'); void actualizar(); } catch { avisar('Ese archivo no es un respaldo de Sobremesa.'); } ponPide(undefined); }}>Cambiar</button><button className="boton hueco" onClick={() => ponPide(undefined)}>Cancelar</button></div></div>}</section>

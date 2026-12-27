@@ -84,10 +84,11 @@ export const dibujarPerfil = async (estilo: Estilo, p: Compartido, total: number
 export const enJpg = (c: HTMLCanvasElement) => new Promise<Blob>((ok, no) => c.toBlob((x) => (x ? ok(x) : no(new Error('imagen'))), 'image/jpeg', 0.93));
 export const bajar = (b: Blob, nombre: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nombre; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
 /** Abre el menú de compartir con la imagen. Instagram pregunta ahí mismo si es historia o publicación. */
-export const mandar = async (b: Blob, nombre: string): Promise<'mandado' | 'nada' | 'bajado'> => {
-  if (Capacitor.isNativePlatform()) { const data = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok((r.result as string).split(',')[1]); r.onerror = no; r.readAsDataURL(b); }), { uri } = await Filesystem.writeFile({ path: `${nombre}.jpg`, data, directory: Directory.Cache }); try { await Share.share({ files: [uri] }); return 'mandado'; } catch { return 'nada'; } }
-  const f = new File([b], `${nombre}.jpg`, { type: 'image/jpeg' }), d: ShareData = { files: [f] };
-  if (navigator.canShare?.(d)) { try { await navigator.share(d); return 'mandado'; } catch (e) { if ((e as Error).name === 'AbortError') return 'nada'; } } bajar(b, f.name); return 'bajado';
+export const mandar = (b: Blob, nombre: string) => mandarArchivo(new File([b], `${nombre}.jpg`, { type: 'image/jpeg' }));
+/** En la app nativa el archivo pasa por la carpeta temporal, porque ahí no hay descargas como en Safari. */
+export const mandarArchivo = async (f: File): Promise<'mandado' | 'nada' | 'bajado'> => {
+  if (Capacitor.isNativePlatform()) { const data = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok((r.result as string).split(',')[1]); r.onerror = no; r.readAsDataURL(f); }), { uri } = await Filesystem.writeFile({ path: f.name, data, directory: Directory.Cache }); try { await Share.share({ files: [uri] }); return 'mandado'; } catch { return 'nada'; } }
+  if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return 'mandado'; } catch (e) { if ((e as Error).name === 'AbortError') return 'nada'; } } bajar(f, f.name); return 'bajado';
 };
 
 export const miPerfil = (): Compartido => { const e = useApp.getState(), m = new Map([...(e.lista?.cafes ?? []), ...e.mios].map((c) => [c.id, c])); return armar(e.nombre || 'Alguien', e.tapa, e.visitas, e.quiero, m, hoy()); };
