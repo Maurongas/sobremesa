@@ -61,7 +61,7 @@ struct CafeDeHoyVista: View {
             if let f = foto, let hex = fondo, let c = caja, c.count == 4, c[2] > 0, c[3] > 0 {
                 let lado = min(w * 80 / c[2], h * alto * 100 / c[3], min(w, h) * 1.4)
                 Papel.color(hex)
-                Image(decorative: f, scale: 1).resizable().enColor().frame(width: lado, height: lado).position(x: w / 2 - ((c[0] + c[2] / 2) / 100 - 0.5) * lado, y: h * centro - ((c[1] + c[3] / 2) / 100 - 0.5) * lado)
+                Image(decorative: f, scale: 1).resizable().enColor().frame(width: lado, height: lado).clipShape(Rectangle().inset(by: lado * 0.018)).position(x: w / 2 - ((c[0] + c[2] / 2) / 100 - 0.5) * lado, y: h * centro - ((c[1] + c[3] / 2) / 100 - 0.5) * lado)
             } else if let f = foto { Color.white; Image(decorative: f, scale: 1).resizable().enColor().scaledToFill() } else { Papel.azul; Papel.dibujo("taza").enColor().scaledToFit().padding(min(w, h) * 0.12) }
         }.frame(width: w, height: h).clipped()
     }
@@ -95,13 +95,13 @@ struct CafeDeHoyVista: View {
     }
     /// El grande es un collage, como el diseño «Recortes» para Instagram.
     private func grande(_ w: CGFloat, _ h: CGFloat) -> some View {
-        let f = h * 0.5
+        let uno = partes(nombre, 15, 2).count == 1, f = h * (uno ? 0.57 : 0.5), y = h * (uno ? 0.555 : 0.6)
         return ZStack {
             Papel.dibujo("carton").enColor().scaledToFill().frame(width: w, height: h).clipped()
             Mar(ancho: w * 1.05).position(x: w / 2, y: h * 0.9 + w * 1.05 * 200 / 1100)
-            cara(f, f, alto: 0.62, centro: 0.5).padding(h * 0.021).background { Color.white.shadow(color: .black.opacity(0.35), radius: 4, y: 3) }.rotationEffect(.degrees(-2)).position(x: w * 0.5, y: h * 0.6)
+            cara(f, f, alto: 0.62, centro: 0.5).padding(h * 0.021).background { Color.white.shadow(color: .black.opacity(0.35), radius: 4, y: 3) }.rotationEffect(.degrees(-2)).position(x: w * 0.5, y: y)
             VStack(spacing: -h * 0.004) { ForEach(partes(nombre.uppercased(), 15, 2), id: \.offset) { r in Renglon(t: r.element, s: h * 0.125).padding(.horizontal, h * 0.028).padding(.vertical, h * 0.008).background { Color.white.shadow(color: .black.opacity(0.3), radius: 2, y: 1.5) }.rotationEffect(.degrees(r.offset == 0 ? -1.4 : 1)).offset(x: r.offset == 0 ? -h * 0.014 : h * 0.014) } }.frame(width: w * 0.92, height: h, alignment: .top).offset(y: h * 0.05)
-            Nota(t: "Café de hoy", s: h * 0.062).position(x: w * 0.25, y: h * 0.42)
+            Nota(t: "Café de hoy", s: h * 0.062).position(x: w * (uno ? 0.22 : 0.25), y: h * (uno ? 0.34 : 0.42))
             Papel.dibujo("estrella").enColor().frame(width: h * 0.23, height: h * 0.23).rotationEffect(.degrees(10)).position(x: w * 0.82, y: h * 0.78)
             Tira(t: donde, s: h * 0.036).frame(maxWidth: w * 0.6).position(x: w * 0.44, y: h * 0.855)
         }.frame(width: w, height: h).clipped()

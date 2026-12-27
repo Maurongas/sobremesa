@@ -44,7 +44,7 @@ const cara = async (c: Cafe, visita?: string): Promise<Cara> => { const b = visi
 const forma = ({ i, logo }: Cara, libre: number) => (i && !logo ? Math.max(0.72, Math.min(libre, i.width / i.height)) : libre);
 const caraEn = (x: C, { i, logo }: Cara, c: Cafe, a: number, b: number, w: number, h: number, carton: Papel, letrero = false) => {
   if (!i) { const s = semilla(c.id); figuraEn(x, (['taza', 'pez', 'sol', 'casa'] as const)[s % 4], a + w / 2, b + h / 2, Math.min(w, h) * 0.86, carton, COLOR.azul, 0.8); return; }
-  if (logo) { const l = acomodar(c.caja!, w, h, letrero); x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.fillStyle = c.fondo!; x.fillRect(a, b, w, h); x.drawImage(i, a + l.x, b + l.y, l.lado, l.lado); x.restore(); return; }
+  if (logo) { const l = acomodar(c.caja!, w, h, letrero); x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.fillStyle = c.fondo!; x.fillRect(a, b, w, h); const o = i.width * 0.018, d = l.lado * 0.018; x.drawImage(i, o, o, i.width - o * 2, i.height - o * 2, a + l.x + d, b + l.y + d, l.lado - d * 2, l.lado - d * 2); x.restore(); return; }
   const r = i.width / i.height, m = w / h; if (Math.min(r / m, m / r) > 0.72) return llenar(x, i, a, b, w, h);
   // No cabe sin cortarla de más: va completa y a los lados sigue ella misma, borrosa. Safari no tiene ctx.filter, así que se borra encogiéndola.
   let t: HTMLCanvasElement | HTMLImageElement = i; for (const n of [18, 60]) { const k = document.createElement('canvas'); k.width = n; k.height = Math.max(4, Math.round(n / m)); const q = k.getContext('2d')!; q.imageSmoothingQuality = 'high'; llenar(q, t, 0, 0, k.width, k.height); t = k; }

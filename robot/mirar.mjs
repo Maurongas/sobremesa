@@ -15,7 +15,8 @@ export const mirar = async (datos) => {
   const min = Math.min(...lisos), sello = min > 0.45 && Math.max(...lisos) - min < 0.16 && [en(2, 2), en(N - 3, 2), en(2, N - 3), en(N - 3, N - 3)].every((c) => lejos(c) < 34);
   if (!sello && (min < 0.7 || liso < 0.8)) return {};
   const filas = Array(N).fill(0), cols = Array(N).fill(0);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (lejos(en(x, y)) > 30) { filas[y]++; cols[x]++; }
+  // La orilla no cuenta: muchas imágenes traen ahí una rayita.
+  for (let y = 3; y < N - 3; y++) for (let x = 3; x < N - 3; x++) if (lejos(en(x, y)) > 30) { filas[y]++; cols[x]++; }
   const orillas = (l) => [l.findIndex((v) => v > 1), l.findLastIndex((v) => v > 1)], [x0, x1] = orillas(cols), [y0, y1] = orillas(filas), pc = (v) => Math.round((v / N) * 100);
   // Un sello redondo roza la orilla al centro, y un listón sale parejo por los dos lados. Una letra cortada, no.
   const tramos = (l) => { const t = []; l.forEach((c, i) => { if (lejos(c) < 130) return; const u = t.at(-1); if (u && i - u[1] <= 3) u[1] = i; else t.push([i, i]); }); return t.filter(([a, b]) => b > a && a > 3 && b < N - 4).map(([a, b]) => (a + b) / 2); }, der = tramos(lados[1]), izq = tramos(lados[3]), sola = (de, otro) => de.some((c) => Math.abs(c - N / 2) > N * 0.1 && !otro.some((o) => Math.abs(o - c) < N * 0.05));
