@@ -1,4 +1,4 @@
-{"version":"2026-12-16.0","revisado":"2026-12-26","cafes":[
+{"version":"2026-12-16.0","revisado":"2026-12-27","cafes":[
 {"id":"ea0c7f3f-494a-4b32-9f52-65f144bdf14a","nombre":"1312 Café","lat":31.85304,"lon":-116.59199,"dir":"Delante y México 1717","tel":"+526463069733","fb":"120861940909710","seguro":0.78,"desde":"2026-12-26","foto":"fb","fondo":"#000000","caja":[14,32,73,41],"zona":"Reforma y playa","visto":"2026-12-26"},
 {"id":"8abc7bec-683a-4568-a76a-ab7b2f7da9d1","nombre":"3 MMM El Sauzal","lat":31.90142,"lon":-116.70444,"dir":"México 3 km 103","tel":"+526461747951","fb":"201672473927313","seguro":1,"desde":"2026-12-26","foto":"fb","fondo":"#ffffff","caja":[3,3,94,94],"zona":"El Sauzal","fuera":"2026-12-26","cerro":true},
 {"id":"459bb4b8-41b6-43e9-8c6c-db570f435210","nombre":"AbraKdabra Snack","lat":31.70479,"lon":-116.5668,"dir":"Félix González Torres 4","tel":"+526461986056","fb":"101085526291031","seguro":0.6,"desde":"2026-12-26","foto":"fb","fondo":"#ffffff","caja":[2,4,95,93],"zona":"Maneadero","duda":true},
