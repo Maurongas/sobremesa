@@ -1,7 +1,7 @@
-# Cada lunes busca cafés nuevos, los que cerraron y sus fotos, y guarda la lista. Nadie toca código.
+# Cada día busca cafés nuevos, los que cerraron y sus fotos, y guarda la lista. Nadie toca código.
 name: Cafés
 on:
-  schedule: [{ cron: "17 13 * * 1" }]
+  schedule: [{ cron: "17 13 * * *" }]
   workflow_dispatch:
 concurrency: { group: cafes }
 permissions: { contents: write, pages: write, id-token: write }
@@ -18,10 +18,10 @@ jobs:
       - run: npm test
       - name: Guardar la lista
         run: |
-          git diff --quiet -- public/datos && exit 0
+          git diff --quiet -- public/datos robot/guia.json && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Lista de cafés al día" -- public/datos
+          git commit -m "Lista de cafés al día" -- public/datos robot/guia.json
           git push
   publicar:
     needs: buscar

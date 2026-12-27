@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { origen } from './vuelo';
 export type Pestana = 'cafes' | 'mapa' | 'registro' | 'perfil';
-export type Hoja = { t: 'cafe'; id: string } | { t: 'calificar'; id?: string; visita?: string } | { t: 'agregar'; nombre?: string } | { t: 'ajustes' } | { t: 'amigo'; i: number } | { t: 'azar'; ids: string[] } | { t: 'pegar' } | { t: 'compartir'; visita?: string };
+export type Hoja = { t: 'cafe'; id: string } | { t: 'calificar'; id?: string; visita?: string; cero?: boolean; cola?: string[] } | { t: 'agregar'; nombre?: string } | { t: 'ajustes' } | { t: 'amigo'; i: number } | { t: 'azar'; ids: string[] } | { t: 'pegar' } | { t: 'baraja' } | { t: 'estampa'; id?: string; hecha?: (id: string) => void } | { t: 'novedades'; nuevos: string[]; cerraron: string[] } | { t: 'compartir'; visita?: string };
 interface Ir { pestana: Pestana; hojas: (Hoja & { k: number; vuela?: boolean })[]; aviso?: string; a: (p: Pestana) => void; abrir: (h: Hoja) => void; cambiar: (h: Hoja) => void; cerrar: () => void; avisar: (t: string) => void }
 let k = 0, reloj = 0;
 export const useIr = create<Ir>((set, get) => ({

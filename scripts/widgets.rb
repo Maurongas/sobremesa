@@ -5,6 +5,9 @@ FileUtils.cp('public/datos/cafes.json', 'ios/App/Widgets/cafes.json')
 p = Xcodeproj::Project.open('ios/App/App.xcodeproj')
 exit if p.targets.any? { |t| t.name == 'Widgets' }
 app = p.targets.find { |t| t.name == 'App' }
+# Lo nuestro de la app: el que pregunta a los mapas.
+de_la_app = app.source_build_phase.files_references.find { |f| f.path == 'CapacitorView.swift' }.parent
+app.add_file_references([de_la_app.new_file('Mapas.swift')])
 w = p.new_target(:app_extension, 'Widgets', :ios, '17.0')
 w.frameworks_build_phase.clear
 g = p.main_group.new_group('Widgets', 'Widgets')

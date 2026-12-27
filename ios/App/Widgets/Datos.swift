@@ -1,6 +1,6 @@
 import Foundation
 
-struct Cafe: Decodable { let id: String; let nombre: String; let zona: String; let dir: String?; let fb: String?; let foto: String?; let fondo: String?; let caja: [Double]?; let seguro: Double?; let fuera: String? }
+struct Cafe: Decodable { let id: String; let nombre: String; let zona: String; let dir: String?; let fb: String?; let foto: String?; let fondo: String?; let caja: [Double]?; let seguro: Double?; let fuera: String?; let duda: Bool? }
 struct Lista: Decodable { let revisado: String; let cafes: [Cafe] }
 
 enum Cafes {
@@ -21,7 +21,7 @@ enum Cafes {
     }
     /// La misma cuenta que `cafeDeHoy` en src/lib/datos.ts: así el widget y la app enseñan el mismo.
     static func deHoy(_ cafes: [Cafe], _ fecha: Date = Date()) -> Cafe? {
-        let l = cafes.filter { $0.fuera == nil && $0.foto == "fb" && ($0.seguro ?? 1) >= 0.5 }.sorted { $0.id < $1.id }
+        let l = cafes.filter { $0.fuera == nil && $0.duda != true && $0.foto == "fb" && ($0.seguro ?? 1) >= 0.5 }.sorted { $0.id < $1.id }
         guard !l.isEmpty else { return nil }
         var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
         let d = Calendar.current.dateComponents([.year, .month, .day], from: fecha)

@@ -7,6 +7,7 @@ import { useIr } from '../lib/ir';
 import { alVuelo, contar, CRITERIOS, decir, estrellas, RARO, TOPE_MAS, TOPE_MENOS, totalDe, VALE_MAS, VALE_MENOS, type Clave, type Criterio, type Nota, type Notas, type Visita } from '../lib/rubrica';
 import { nivel as sonarNivel, papel, pegar, rayar } from '../lib/sonido';
 import { quieto, RESORTE } from '../lib/vuelo';
+import { Pegadas, Planilla } from './Estampas';
 import { Foto } from './Foto';
 import { Cartel, EstrellasVivas, Lapiz, NombreCartel, Rayada, RayadaViva, Sub } from './Papel';
 
@@ -15,11 +16,12 @@ const VACIA: Notas = { cafe: null, atencion: null, lugar: null, precio: null };
 /** Dónde se pega cada recorte sobre la foto: por las orillas, para no taparla. */
 export const PEGUES: [number, number, number][] = [[2, 3, -5], [56, 9, 4], [3, 70, 3], [50, 60, -4], [30, 24, 2], [4, 42, -3], [54, 36, 5], [28, 84, -2], [6, 18, 4], [48, 78, 3]];
 
-export function Calificar({ id, visita }: { id?: string; visita?: string }) { const [cual, pon] = useState(id), c = useCafes().find((x) => x.id === cual); return c ? <Jugar c={c} visita={visita} /> : <Cual elegir={pon} />; }
+/** `cero`: se borra lo que tenía y se juega otra vez; hasta terminar no se pierde lo anterior. `cola`: las visitas que siguen después de esta. */
+export function Calificar({ id, visita, cero, cola }: { id?: string; visita?: string; cero?: boolean; cola?: string[] }) { const [cual, pon] = useState(id), c = useCafes().find((x) => x.id === cual); return c ? <Jugar c={c} visita={visita} cero={cero} cola={cola} /> : <Cual elegir={pon} />; }
 
 function Cual({ elegir }: { elegir: (id: string) => void }) {
   const cafes = useCafes(), { aqui, ubicar, ocultos } = useApp(), abrir = useIr((s) => s.abrir), avisar = useIr((s) => s.avisar), [t, pon] = useState(''), q = plano(t);
-  const l = useMemo(() => cafes.filter((c) => !ocultos[c.id] && (!q || plano(`${c.nombre} ${c.dir ?? ''}`).includes(q))).sort((a, b) => (aqui ? metros(aqui, a) - metros(aqui, b) : (b.seguro ?? 1) - (a.seguro ?? 1))).slice(0, 40), [cafes.length, q, aqui, ocultos]);
+  const l = useMemo(() => cafes.filter((c) => !ocultos[c.id] && !c.cerro && (!c.duda || q.length > 2) && (!q || plano(`${c.nombre} ${c.dir ?? ''}`).includes(q))).sort((a, b) => (aqui ? (a.lat ? metros(aqui, a) : 1e9) - (b.lat ? metros(aqui, b) : 1e9) : Number(!!a.duda) - Number(!!b.duda) || (b.seguro ?? 1) - (a.seguro ?? 1))).slice(0, 40), [cafes.length, q, aqui, ocultos]);
   useEffect(() => { void navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted' && !useApp.getState().aqui) void ubicar(); }).catch(() => {}); }, []);
   return <div className="cual"><Cartel color={COLOR.azul}>¿A cuál fuimos?</Cartel>
     <input type="search" value={t} onChange={(e) => pon(e.target.value)} placeholder="Escribe el nombre" aria-label="Buscar café" />
@@ -30,9 +32,9 @@ function Cual({ elegir }: { elegir: (id: string) => void }) {
 }
 
 /** Cuatro deslizadas y ya quedó. Lo demás se pega encima si dan ganas. */
-function Jugar({ c, visita }: { c: Cafe; visita?: string }) {
-  const [v, ponV] = useState<Visita>(() => { const a = useApp.getState().visitas.find((x) => x.id === visita); return a ?? { id: crypto.randomUUID(), cafe: c.id, fecha: hoy(), notas: VACIA, mas: [], menos: [], creada: Date.now() }; });
-  const antes = useRef(!!visita && v.directa == null).current, [saltadas, ponSaltadas] = useState<Clave[]>(antes ? CRITERIOS.filter((k) => v.notas[k.clave] == null).map((k) => k.clave) : []), [paso, irA] = useState(antes ? 4 : 0), avisar = useIr((s) => s.avisar), caja = useRef<HTMLDivElement>(null);
+function Jugar({ c, visita, cero, cola }: { c: Cafe; visita?: string; cero?: boolean; cola?: string[] }) {
+  const [v, ponV] = useState<Visita>(() => { const a = useApp.getState().visitas.find((x) => x.id === visita); return a ? (cero ? { ...a, notas: VACIA } : a) : { id: crypto.randomUUID(), cafe: c.id, fecha: hoy(), notas: VACIA, mas: [], menos: [], creada: Date.now() }; });
+  const antes = useRef(!!visita && !cero && v.directa == null).current, [nueva, ponNueva] = useState(!antes), [saltadas, ponSaltadas] = useState<Clave[]>(antes ? CRITERIOS.filter((k) => v.notas[k.clave] == null).map((k) => k.clave) : []), [paso, irA] = useState(antes ? 4 : 0), avisar = useIr((s) => s.avisar), caja = useRef<HTMLDivElement>(null);
   const ya = useRef(antes), una = useRef(v), valor = useMotionValue(antes ? Math.min(5, totalDe(v) / 20) : 0), k = CRITERIOS[paso] as Criterio | undefined;
   const cambiar = (x: Partial<Visita>, foto?: Blob | null) => { const n = { ...una.current, ...x }; una.current = n; ponV(n); if (ya.current) void useApp.getState().visitar(n, foto).catch(() => avisar('No se pudo guardar. Libera espacio en tu iPhone e intenta otra vez.')); };
   const contesta = (clave: Clave, nota: Nota | null) => {
@@ -40,13 +42,14 @@ function Jugar({ c, visita }: { c: Cafe; visita?: string }) {
     if (falta < 0 && CRITERIOS.every((x) => notas[x.clave] == null)) { avisar('Califica al menos una cosa.'); ponSaltadas([]); cambiar({ notas: VACIA }); return irA(0); }
     if (falta < 0) ya.current = true; ponSaltadas(sal); cambiar({ notas, directa: undefined }); papel(); irA(falta < 0 ? 4 : falta);
   };
+  const deCero = () => { papel(); ya.current = false; ponNueva(true); ponSaltadas([]); valor.set(0); cambiar({ notas: VACIA }); irA(0); };
   useLayoutEffect(() => { caja.current?.closest('.hoja')?.scrollTo(0, 0); if (paso && document.activeElement === document.body) caja.current?.focus({ preventScroll: true }); }, [paso]);
   return <LayoutGroup><div ref={caja} tabIndex={-1} className={`jugar ${k ? 'va' : 'final'}`}>
     {k ? <>
       <motion.div layoutId="estrellas" className="enVivo" transition={RESORTE}><EstrellasVivas mv={valor} semilla={v.creada % 50} /></motion.div>
       <Pregunta key={k.clave} k={k} nombre={c.nombre} inicial={v.notas[k.clave]} regresa={v.notas[k.clave] != null || saltadas.includes(k.clave)} mover={(x) => valor.set(alVuelo(una.current.notas, k.clave, x))} contesta={(n) => contesta(k.clave, n)} pista={paso === 0 && !useApp.getState().visitas.length} />
       <Bandeja v={v} saltadas={saltadas} paso={paso} irA={irA} />
-    </> : <Final v={v} c={c} valor={valor} nueva={!antes} cambiar={cambiar} bandeja={<Bandeja v={v} saltadas={saltadas} paso={4} irA={irA} />} />}
+    </> : <Final v={v} c={c} valor={valor} nueva={nueva} cola={cola} deCero={deCero} cambiar={cambiar} bandeja={<Bandeja v={v} saltadas={saltadas} paso={4} irA={irA} />} />}
   </div></LayoutGroup>;
 }
 
@@ -84,29 +87,32 @@ function Confeti() {
 }
 
 /** El momento: las estrellas bajan y crecen, la foto toma color, y encima se arma el collage. */
-function Final({ v, c, valor, nueva, cambiar, bandeja }: { v: Visita; c: Cafe; valor: MotionValue<number>; nueva: boolean; cambiar: (x: Partial<Visita>, foto?: Blob | null) => void; bandeja: React.ReactNode }) {
-  const { cerrar, avisar, abrir } = useIr(), propios = useApp((e) => e.puntos), k = contar(v.notas, v.mas.length, v.menos.length), e = estrellas(k.total), caja = useRef<HTMLDivElement>(null), elegir = useRef<HTMLInputElement>(null), num = useRef<HTMLSpanElement>(null), [nota, ponNota] = useState(v.nota ?? ''), [seguro, ponSeguro] = useState(false), dichos = (t: 'mas' | 'menos') => todosPuntos({ puntos: propios }, t);
+function Final({ v, c, valor, nueva, cola, deCero, cambiar, bandeja }: { v: Visita; c: Cafe; valor: MotionValue<number>; nueva: boolean; cola?: string[]; deCero: () => void; cambiar: (x: Partial<Visita>, foto?: Blob | null) => void; bandeja: React.ReactNode }) {
+  const { cerrar, avisar, abrir, cambiar: irAOtra } = useIr(), propios = useApp((e) => e.puntos), k = contar(v.notas, v.mas.length, v.menos.length), e = estrellas(k.total), caja = useRef<HTMLDivElement>(null), elegir = useRef<HTMLInputElement>(null), num = useRef<HTMLSpanElement>(null), [nota, ponNota] = useState(v.nota ?? ''), [seguro, ponSeguro] = useState(false), dichos = (t: 'mas' | 'menos') => todosPuntos({ puntos: propios }, t);
   useMotionValueEvent(valor, 'change', (x) => { if (num.current) num.current.textContent = x.toFixed(1); });
   useEffect(() => { const a = animate(valor, e, { duration: quieto() ? 0 : 0.5, ease: [0.2, 0.8, 0.2, 1] }); return () => a.stop(); }, [e]);
   useEffect(() => { if (!nueva || quieto()) return; const l = caja.current!.querySelectorAll('.una'), ts = [...l].slice(0, Math.max(1, Math.ceil(e))).map((el, i) => setTimeout(() => { pegar(i); animate(el, { scale: [1, 1.5, 0.94, 1], y: [0, -10, 0, 0] }, { duration: 0.4, ease: 'easeOut' }); }, 520 + [0, 130, 245, 345, 430][i])); return () => ts.forEach(clearTimeout); }, []);
   const quitar = (tipo: 'mas' | 'menos', id: string) => { papel(); cambiar({ [tipo]: v[tipo].filter((x) => x !== id) }); }, poner = (tipo: 'mas' | 'menos', id: string) => { pegar(v[tipo].length); cambiar({ [tipo]: [...v[tipo], id] }); };
   const puestas = [...v.mas.map((id) => ({ id, tipo: 'mas' as const })), ...v.menos.map((id) => ({ id, tipo: 'menos' as const }))].flatMap((p) => { const t = dichos(p.tipo).find((x) => x.id === p.id)?.texto; return t ? [{ ...p, texto: t }] : []; });
+  const guardaNota = () => { if (nota.trim() !== (v.nota ?? '')) cambiar({ nota: nota.trim() || undefined }); }, estampas = v.estampas ?? [];
+  const sigue = () => { guardaNota(); const visitas = useApp.getState().visitas, l = (cola ?? []).flatMap((x) => visitas.find((y) => y.id === x) ?? []); if (l.length) irAOtra({ t: 'calificar', id: l[0].cafe, visita: l[0].id, cero: true, cola: l.slice(1).map((x) => x.id) }); else cerrar(); };
   return <div ref={caja}>
     {nueva && k.total >= 90 && !quieto() && <Confeti />}
     <NombreCartel nombre={c.nombre} color={COLOR.rojo} max={104} />
     <div className={`montada ${nueva ? 'revela' : ''}`}><button className="cambia" onClick={() => elegir.current?.click()} aria-label={v.foto ? 'Cambiar la foto' : 'Poner una foto de esta visita'}><Foto cafe={c} visita={v.foto ? v.id : undefined} px={720} color prisa />{nueva && <span className="antes" aria-hidden="true"><Foto cafe={c} visita={v.foto ? v.id : undefined} px={720} prisa letrero /></span>}</button>
       {!v.foto && <button className="tirita tufoto" onClick={() => elegir.current?.click()}>+ Tu foto</button>}
       {puestas.map((p, i) => { const [x, y, g] = PEGUES[i % PEGUES.length]; return <motion.button key={p.id} layoutId={`t-${p.id}`} className={`tirita puesta ${p.tipo}`} style={{ left: `${x}%`, top: `${y}%`, rotate: g }} transition={RESORTE} onClick={() => quitar(p.tipo, p.id)} aria-label={`Quitar: ${p.texto}`}>{p.texto}</motion.button>; })}
-      <Sub className="grande">{decir(k.total)}</Sub></div>
+      <Pegadas ids={estampas} talla={58} /><Sub className="grande">{decir(k.total)}</Sub></div>
     <input ref={elegir} type="file" accept="image/*" hidden onChange={async (ev) => { const f = ev.target.files?.[0]; ev.target.value = ''; if (f) try { const b = await achicar(f); papel(); cambiar({ foto: true }, b); } catch { avisar('Esa foto no se pudo abrir. Prueba con otra.'); } }} />
     <div className="veredicto" role="img" aria-label={`${e.toFixed(1)} de 5 estrellas. ${decir(k.total)}`}><motion.div layoutId="estrellas" className="enGrande" transition={RESORTE}><EstrellasVivas mv={valor} semilla={v.creada % 50} extra={k.total > 100} /></motion.div><p className="numero"><span ref={num}>{valor.get().toFixed(1)}</span></p><p>{k.total} de 100 puntos{k.mas > 0 && <b> +{k.mas}</b>}{k.menos > 0 && <b className="peligro"> −{k.menos}</b>}</p></div>
+    {bandeja}<button className="enlace pie decero" onClick={deCero}>Calificar de cero</button>
+    <section className="riel"><h2 style={{ color: COLOR.azul }}>Estampas</h2><p className="de">Las inventas tú y no mueven las estrellas.</p><Planilla puestas={estampas} cambiar={(estampas) => cambiar({ estampas })} /></section>
     <Riel tipo="mas" titulo="Suma" que={`+${VALE_MAS} cada una, hasta ${TOPE_MAS}`} color={COLOR.verde} lista={dichos('mas').filter((p) => !v.mas.includes(p.id))} poner={(id) => poner('mas', id)} />
     <Riel tipo="menos" titulo="Resta" que={`−${VALE_MENOS} cada una, hasta ${TOPE_MENOS}`} color={COLOR.rojo} lista={dichos('menos').filter((p) => !v.menos.includes(p.id))} poner={(id) => poner('menos', id)} />
-    {bandeja}
-    <section className="riel"><h2 style={{ color: COLOR.azul }}>El día</h2><p className="de">Si fue un día raro, no cuenta para el promedio.</p><div className="tiras raras"><label className="tirita dia"><span>{v.fecha === hoy() ? 'Hoy' : v.fecha ? fecha(v.fecha, { day: 'numeric', month: 'short' }) : 'Otro día'}</span><input type="date" value={v.fecha} max={hoy()} aria-label="Qué día fueron" onChange={(ev) => ev.target.value && cambiar({ fecha: ev.target.value })} /></label>{RARO.map((r) => <button key={r} className="tirita" aria-pressed={v.raro === r} onClick={() => { papel(); cambiar({ raro: v.raro === r ? undefined : r }); }}>{r}</button>)}</div></section>
-    <textarea className="postit" value={nota} onChange={(ev) => ponNota(ev.target.value)} onBlur={() => nota.trim() !== (v.nota ?? '') && cambiar({ nota: nota.trim() || undefined })} maxLength={400} rows={3} placeholder="Algo que no queremos olvidar…" aria-label="Nota" />
+    <section className="riel"><h2 style={{ color: COLOR.ocre }}>El día</h2><p className="de">Si fue un día raro, no cuenta para el promedio.</p><div className="tiras raras"><label className="tirita dia"><span>{v.fecha === hoy() ? 'Hoy' : v.fecha ? fecha(v.fecha, { day: 'numeric', month: 'short' }) : 'Otro día'}</span><input type="date" value={v.fecha} max={hoy()} aria-label="Qué día fueron" onChange={(ev) => ev.target.value && cambiar({ fecha: ev.target.value })} /></label>{RARO.map((r) => <button key={r} className="tirita" aria-pressed={v.raro === r} onClick={() => { papel(); cambiar({ raro: v.raro === r ? undefined : r }); }}>{r}</button>)}</div></section>
+    <textarea className="postit" value={nota} onChange={(ev) => ponNota(ev.target.value)} onBlur={guardaNota} maxLength={400} rows={3} placeholder="Algo que no queremos olvidar…" aria-label="Nota" />
     <p className="de guardado">Ya quedó en el registro. <button className="enlace peligro" onClick={() => { if (!seguro) return ponSeguro(true); void useApp.getState().borrar(v.id); cerrar(); }}>{seguro ? '¿Borrarla? Toca otra vez' : 'Borrarla'}</button></p>
-    <div className="abajo"><button className="boton hueco" onClick={() => abrir({ t: 'compartir', visita: v.id })}>Compartir</button><button className="boton" onClick={() => { if (nota.trim() !== (v.nota ?? '')) cambiar({ nota: nota.trim() || undefined }); cerrar(); }}>Listo</button></div>
+    <div className="abajo">{cola?.length ? <button className="boton hueco" onClick={() => { guardaNota(); cerrar(); }}>Ya estuvo</button> : <button className="boton hueco" onClick={() => { guardaNota(); abrir({ t: 'compartir', visita: v.id }); }}>Compartir</button>}<button className="boton" onClick={sigue}>{cola?.length ? `Siguiente (${cola.length})` : 'Listo'}</button></div>
   </div>;
 }
 

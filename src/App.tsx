@@ -7,8 +7,10 @@ import { cafeDeHoy } from './lib/datos';
 import { useIr, type Hoja, type Pestana } from './lib/ir';
 import { RESORTE } from './lib/vuelo';
 import { estrella } from './lib/figuras';
-import { Cafes } from './ui/Cafes';
+import { Baraja } from './ui/Baraja';
+import { Cafes, Llegaron } from './ui/Cafes';
 import { Calificar } from './ui/Calificar';
+import { Taller } from './ui/Estampas';
 import { Ficha } from './ui/Ficha';
 import { Compartir } from './ui/Compartir';
 import { Agregar, Ajustes, Azar, Pegar } from './ui/Hojas';
@@ -17,12 +19,12 @@ import { Amigo, Compartida, Perfil } from './ui/Perfil';
 import { Registro } from './ui/Registro';
 const Mapa = lazy(() => import('./ui/Mapa'));
 
-const TITULOS: Record<Hoja['t'], string> = { cafe: 'Café', calificar: 'Calificar', agregar: 'Agregar un café', ajustes: 'Ajustes', amigo: 'Amigo', azar: 'A cuál vamos', pegar: 'Pegar una lista', compartir: 'Compartir' };
+const TITULOS: Record<Hoja['t'], string> = { cafe: 'Café', calificar: 'Calificar', agregar: 'Agregar un café', ajustes: 'Ajustes', amigo: 'Amigo', azar: 'A cuál vamos', pegar: 'Pegar una lista', compartir: 'Compartir', baraja: 'Cuáles conocemos', estampa: 'Estampa', novedades: 'Novedades' };
 function Abierta({ h, tapada }: { h: Hoja & { vuela?: boolean }; tapada: boolean }) {
   const cerrar = useIr((s) => s.cerrar), foco = useFoco(), jala = useDragControls();
-  return <motion.div ref={foco} className="hoja" role="dialog" aria-modal="true" aria-label={TITULOS[h.t]} tabIndex={-1} inert={tapada} initial={h.vuela ? { opacity: 0, y: 0 } : { y: '100%', opacity: 1 }} animate={{ y: 0, opacity: 1 }} exit={h.vuela ? { opacity: 0, transition: { duration: 0.24, delay: 0.08 } } : { y: '100%', transition: { duration: 0.3, ease: [0.32, 0.72, 0, 1] } }} transition={{ y: { type: 'spring', stiffness: 380, damping: 40 }, opacity: { duration: 0.18 } }} drag="y" dragListener={false} dragControls={jala} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.9 }} onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) cerrar(); }}>
+  return <motion.div ref={foco} className={`hoja de-${h.t}`} role="dialog" aria-modal="true" aria-label={TITULOS[h.t]} tabIndex={-1} inert={tapada} initial={h.vuela ? { opacity: 0, y: 0 } : { y: '100%', opacity: 1 }} animate={{ y: 0, opacity: 1 }} exit={h.vuela ? { opacity: 0, transition: { duration: 0.24, delay: 0.08 } } : { y: '100%', transition: { duration: 0.3, ease: [0.32, 0.72, 0, 1] } }} transition={{ y: { type: 'spring', stiffness: 380, damping: 40 }, opacity: { duration: 0.18 } }} drag="y" dragListener={false} dragControls={jala} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.9 }} onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) cerrar(); }}>
     <div className="tope" onPointerDown={(e) => { if (!(e.target as Element).closest('button')) jala.start(e); }}><button className="boton chico" onClick={cerrar}>Cerrar</button></div>
-    <div className="dentro">{h.t === 'cafe' ? <Ficha id={h.id} /> : h.t === 'calificar' ? <Calificar id={h.id} visita={h.visita} /> : h.t === 'agregar' ? <Agregar nombre={h.nombre} /> : h.t === 'ajustes' ? <Ajustes /> : h.t === 'amigo' ? <Amigo i={h.i} /> : h.t === 'azar' ? <Azar ids={h.ids} /> : h.t === 'pegar' ? <Pegar /> : <Compartir visita={h.visita} />}</div>
+    <div className="dentro">{h.t === 'cafe' ? <Ficha id={h.id} /> : h.t === 'calificar' ? <Calificar id={h.id} visita={h.visita} cero={h.cero} cola={h.cola} /> : h.t === 'agregar' ? <Agregar nombre={h.nombre} /> : h.t === 'ajustes' ? <Ajustes /> : h.t === 'amigo' ? <Amigo i={h.i} /> : h.t === 'azar' ? <Azar ids={h.ids} /> : h.t === 'pegar' ? <Pegar /> : h.t === 'baraja' ? <Baraja /> : h.t === 'estampa' ? <Taller id={h.id} hecha={h.hecha} /> : h.t === 'novedades' ? <Llegaron nuevos={h.nuevos} cerraron={h.cerraron} /> : <Compartir visita={h.visita} />}</div>
   </motion.div>;
 }
 

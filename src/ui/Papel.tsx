@@ -1,7 +1,7 @@
 /** Las piezas de papel: cartel, subtítulo, estrellas de cartón, figuras rayadas con plumón y olas. */
 import { useMotionValueEvent, type MotionValue } from 'motion/react';
 import { useEffect, useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { alto, cartonPath, COLOR, estrella, olas, rayones, trazos, type Figura } from '../lib/figuras';
+import { alto, cartonPath, COLOR, estrella, olas, rasgado, rayones, trazos, type Figura } from '../lib/figuras';
 
 /** Letra que crece hasta llenar el ancho, como en un cartel. */
 export function Cartel({ children, color, max = 132, min = 24, como: C = 'h1', className = '' }: { children: string; color?: string; max?: number; min?: number; como?: 'h1' | 'h2' | 'p'; className?: string }) {
@@ -70,6 +70,9 @@ export function EstrellasVivas({ mv, semilla, extra }: { mv: MotionValue<number>
 export const alturaDe = (f: Figura, n: number) => { const [a, b] = alto[f]; return b - (b - a) * n; };
 
 export const Olas = ({ color = COLOR.azul, className = '' }: { color?: string; className?: string }) => <svg className={`olas ${className}`} viewBox="0 0 400 44" preserveAspectRatio="xMidYMid slice" aria-hidden="true">{olas.map((g, i) => <g key={i} className={`cuadro c${i}`} fill="none" stroke={color} strokeWidth="4.6" strokeLinecap="round">{g.map((d) => <path key={d} d={d} />)}</g>)}</svg>;
+
+/** El cartel de arriba de cada pantalla: una hoja de color, rasgada abajo, y a veces un ave parada en la orilla. */
+export const Poster = ({ color, children, ave, semilla = 1, className = '' }: { color: string; children: ReactNode; ave?: ReactNode; semilla?: number; className?: string }) => { const [fibra, hoja] = rasgado(semilla); return <header className={`poster ${className}`} style={{ '--c': color } as CSSProperties}>{children}<Olas color="#ffffff70" />{ave}<svg className="rasgado" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true"><path d={fibra} fill="#fff" opacity=".62" /><path d={hoja} fill="#fff" /></svg></header>; };
 
 /** Mueve el foco adentro al abrir y lo devuelve al cerrar. */
 export const useFoco = () => { const r = useRef<HTMLDivElement>(null); useEffect(() => { const antes = document.activeElement as HTMLElement | null; r.current?.focus({ preventScroll: true }); return () => antes?.focus?.({ preventScroll: true }); }, []); return r; };

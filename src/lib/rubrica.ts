@@ -46,16 +46,21 @@ export const estrellas = (t: number) => Math.min(5, Math.round(t / 2) / 10);
 export const decir = (t: number) => (t > 100 ? 'Fuera de serie' : t >= 90 ? 'De los mejores' : t >= 75 ? 'Para repetir' : t >= 60 ? 'Cumple' : t >= 40 ? 'Regular' : 'No vuelvo');
 
 export interface Visita { id: string; cafe: string; fecha: string; notas: Notas; mas: string[]; menos: string[]; raro?: string; nota?: string; foto?: boolean; creada: number;
+  /** Las estampas que cada quien inventa. Dicen algo, no mueven las estrellas. */
+  estampas?: string[];
   /** Viene de una lista de antes: solo trae sus estrellas, de 0 a 100, hasta que alguien la pase por la rúbrica. */
   directa?: number }
 export const totalDe = (v: Visita) => v.directa ?? contar(v.notas, v.mas.length, v.menos.length).total;
 /** Las estrellas mientras el dedo se mueve: el promedio con pesos de lo contestado hasta ahora. */
 export const alVuelo = (notas: Notas, clave?: Clave, nivel = 0) => { let s = 0, p = 0; for (const c of CRITERIOS) { const n = c.clave === clave ? nivel : notas[c.clave]; if (n) { s += n * c.peso; p += c.peso; } } return p ? s / p : 0; };
 
-export interface Resumen { total: number; veces: number; cuentan: number; ultima: string; notas: Partial<Record<Clave, number>> }
+/** Una estampa es de quien la hace: un dibujo con el dedo, un emoji o puras palabras, y lo que quiere decir. */
+export interface Estampa { id: string; texto: string; signo?: string; trazo?: string; color: string }
+
+export interface Resumen { estampas: string[]; total: number; veces: number; cuentan: number; ultima: string; notas: Partial<Record<Clave, number>> }
 /** Lo que vale un café: el promedio de sus visitas normales. Las de un día raro se guardan, pero solo cuentan si no hay otra. */
 export const resumir = (visitas: Visita[]): Resumen | undefined => {
   if (!visitas.length) return; const normales = visitas.filter((v) => !v.raro), hay = normales.length ? normales : visitas, medidas = hay.filter((v) => v.directa == null), usa = medidas.length ? medidas : hay, prom = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length, notas: Resumen['notas'] = {};
   for (const { clave } of CRITERIOS) { const n = usa.map((v) => v.notas[clave]).filter((x) => x != null); if (n.length) notas[clave] = prom(n); }
-  return { total: Math.round(prom(usa.map(totalDe))), veces: visitas.length, cuentan: normales.length, ultima: visitas.map((v) => v.fecha).sort().at(-1)!, notas };
+  return { total: Math.round(prom(usa.map(totalDe))), veces: visitas.length, cuentan: normales.length, ultima: visitas.map((v) => v.fecha).sort().at(-1)!, notas, estampas: [...new Set(visitas.flatMap((v) => v.estampas ?? []))] };
 };

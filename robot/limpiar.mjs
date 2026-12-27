@@ -64,3 +64,17 @@ export const continuar = (antes, ahora, hoy) => {
   for (const a of libres) if (!usados.has(a.id)) sale.push({ ...a, fuera: a.fuera ?? hoy });
   return sale;
 };
+
+const clave = (s) => plano(s).replace(/ /g, '-');
+/** Encima de lo que dicen los mapas va lo que ya se comprobó: los abiertos se enseñan, los cerrados se van, y los que nadie ha confirmado quedan con «duda», escondidos pero a la mano.
+ *  Uno que aparece después de esa revisión entra solo, si los mapas están razonablemente seguros. */
+export const curar = (cafes, vivos, hoy) => {
+  const por = new Map(cafes.map((c) => [c.id, c])), listos = new Set(), fuera = { ...vivos.cerrados, ...vivos.noSon };
+  for (const { de, visto = vivos.visto, ...v } of vivos.abiertos) {
+    const id = de ?? `v-${clave(v.nombre)}`; let c = por.get(id) ?? (v.lat && !de ? cafes.find((x) => !listos.has(x.id) && !fuera[x.id] && mismo(x, { ...v, dir: undefined })) : undefined);
+    if (!c) { c = { id, lat: 0, lon: 0, desde: hoy }; cafes.push(c); por.set(id, c); }
+    for (const [k, x] of Object.entries(v)) if (x != null) c[k] = x; if (!v.zona && c.lat) c.zona = undefined; c.visto = visto; delete c.fuera; delete c.duda; listos.add(c.id);
+  }
+  for (const c of cafes) { if (listos.has(c.id)) continue; if (fuera[c.id]) { c.fuera ??= vivos.visto; c.cerro = true; delete c.duda; continue; } delete c.visto; if (!c.fuera && !(c.desde > vivos.visto && (c.seguro ?? 0) >= 0.5)) c.duda = true; else delete c.duda; }
+  return cafes;
+};

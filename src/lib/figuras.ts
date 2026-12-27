@@ -43,3 +43,9 @@ export const olas = [3, 9, 17].map((s) => { const r = azar(s * 577); return [0, 
 
 export const COLOR: Record<string, string> = { azul: '#0a4cff', rojo: '#a50f22', verde: '#2c7a45', ocre: '#a45f00', negro: '#0b0b0c' };
 export const FIGURAS: Figura[] = ['taza', 'pez', 'sol', 'estrella', 'casa', 'sillon'];
+
+/** Orilla de papel rasgado, de 400 de ancho: la fibra clara y, encima, la hoja de abajo. */
+export const rasgado = (s: number, alto = 26) => [0, 5].map((baja, k) => { const r = azar(s * 977 + k * 31 + 7); let y = 9, d = `M0 ${alto} L0 ${(y + baja).toFixed(1)}`; for (let x = 0; x < 400; ) { x = Math.min(400, x + 4 + r() * 11); y = Math.max(3, Math.min(15, y + (r() - 0.5) * 7)); d += ` L${x.toFixed(1)} ${(y + baja).toFixed(1)}`; } return `${d} L400 ${alto} Z`; });
+/** Los cuatro plumones con los que se imprime todo. */
+export const TINTAS = [COLOR.rojo, COLOR.azul, COLOR.verde, COLOR.ocre];
+export const tintaDe = (id: string) => TINTAS[(semilla(id) >> 4) % 4];

@@ -23,11 +23,11 @@ export const igualdad = (a: string, b: string) => {
   const junto = parecido(p.join(''), q.join('')), todas = p.every((x) => q.some((y) => x === y || (x.length > 4 && parecido(x, y) > 0.75)));
   return Math.min(0.97, Math.max(junto * 0.96, todas && !suelto ? 0.92 - 0.05 * Math.max(0, q.length - p.length) : 0));
 };
-export const candidatos = (nombre: string, cafes: Cafe[]) => cafes.filter((c) => !c.fuera).map((c) => ({ c, s: igualdad(nombre, c.nombre) })).filter((x) => x.s > 0.5).sort((a, b) => b.s - a.s || (b.c.seguro ?? 1) - (a.c.seguro ?? 1)).slice(0, 5);
+export const candidatos = (nombre: string, cafes: Cafe[]) => cafes.filter((c) => !c.fuera).map((c) => ({ c, s: igualdad(nombre, c.nombre) })).filter((x) => x.s > 0.5).sort((a, b) => b.s - a.s || Number(!!a.c.duda) - Number(!!b.c.duda) || (b.c.seguro ?? 1) - (a.c.seguro ?? 1)).slice(0, 5);
 export const PARECE = 0.74;
 
 /** Si un café que alguien agregó a mano aparece después en la lista, sus visitas se pasan al de la lista. */
 export const adoptar = (g: Guardado, cafes: Cafe[]): Partial<Guardado> => {
-  const pasa = new Map(g.mios.flatMap((m) => { const iguales = cafes.filter((c) => !c.fuera && plano(c.nombre) === plano(m.nombre)), c = m.lat ? iguales.find((c) => metros(c, m) < 300) : iguales.length === 1 ? iguales[0] : undefined; return c ? [[m.id, c.id] as const] : []; })); if (!pasa.size) return {};
-  const a = (id: string) => pasa.get(id) ?? id; return { mios: g.mios.filter((m) => !pasa.has(m.id)), visitas: g.visitas.map((v) => ({ ...v, cafe: a(v.cafe) })), quiero: [...new Set(g.quiero.map(a))] };
+  const pasa = new Map([...g.mios, ...(g.hallados ?? [])].flatMap((m) => { const iguales = cafes.filter((c) => !c.fuera && plano(c.nombre) === plano(m.nombre)), c = m.lat ? iguales.find((c) => metros(c, m) < 300) : iguales.length === 1 ? iguales[0] : undefined; return c ? [[m.id, c.id] as const] : []; })); if (!pasa.size) return {};
+  const a = (id: string) => pasa.get(id) ?? id; return { mios: g.mios.filter((m) => !pasa.has(m.id)), hallados: (g.hallados ?? []).filter((m) => !pasa.has(m.id)), visitas: g.visitas.map((v) => ({ ...v, cafe: a(v.cafe) })), quiero: [...new Set(g.quiero.map(a))] };
 };
