@@ -49,7 +49,7 @@ export function Cafes() {
 const Celda = memo(function Celda({ c, r, d, nuevo, prisa }: { c: Cafe; r?: Resumen; d?: string; nuevo: boolean; prisa: boolean }) {
   const abrir = useIr((s) => s.abrir), s = semilla(c.id), monta = ['banda', 'banda', 'marco', 'banda', 'lleno'][s % 5];
   return <li data-cafe={c.id}><button className={`celda ${monta}`} onClick={() => abrir({ t: 'cafe', id: c.id })} aria-label={`${c.nombre}, ${c.zona}${r ? `, ${estrellas(r.total)} de 5 estrellas` : ''}`}>
-    <Foto cafe={c} px={320} color={!!r} prisa={prisa} />
+    <Foto cafe={c} px={360} color={!!r} prisa={prisa} letrero />
     <span className="arriba">{r ? <Estrellas valor={estrellas(r.total)} talla={15} semilla={s % 50} extra={r.total > 100} /> : d ?? (nuevo ? <b>Nuevo</b> : porConfirmar(c) ? 'Por confirmar' : '')}</span>
     <Sub>{c.nombre}</Sub>
   </button></li>;

@@ -1,6 +1,6 @@
 import Foundation
 
-struct Cafe: Decodable { let id: String; let nombre: String; let zona: String; let dir: String?; let fb: String?; let foto: String?; let seguro: Double?; let fuera: String? }
+struct Cafe: Decodable { let id: String; let nombre: String; let zona: String; let dir: String?; let fb: String?; let foto: String?; let fondo: String?; let caja: [Double]?; let seguro: Double?; let fuera: String? }
 struct Lista: Decodable { let revisado: String; let cafes: [Cafe] }
 
 enum Cafes {

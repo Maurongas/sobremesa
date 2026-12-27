@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-export interface Cafe { id: string; nombre: string; lat: number; lon: number; zona: string; dir?: string; tel?: string; fb?: string; ig?: string; web?: string; foto?: string; seguro?: number; desde?: string; fuera?: string; mio?: boolean }
+export interface Cafe { id: string; nombre: string; lat: number; lon: number; zona: string; dir?: string; tel?: string; fb?: string; ig?: string; web?: string; foto?: string; /** Logo con fondo liso: su color y dónde está el dibujo, en porcentajes [x, y, ancho, alto]. */ fondo?: string; caja?: number[]; seguro?: number; desde?: string; fuera?: string; mio?: boolean }
 export interface Lista { version: string; revisado: string; cafes: Cafe[] }
 
 export const ZONAS = ['Centro', 'Norte y este', 'Reforma y playa', 'Chapultepec y sur', 'El Sauzal', 'Valle de Guadalupe', 'Maneadero'];
@@ -9,6 +9,8 @@ export const lejos = (m: number) => (m < 950 ? `${Math.max(10, Math.round(m / 10
 /** La misma división que usa el robot. */
 export const zonaDe = ({ lat, lon }: { lat: number; lon: number }) => lat > 31.955 ? 'Valle de Guadalupe' : lat < 31.755 ? 'Maneadero' : lon < -116.648 ? 'El Sauzal' : lat >= 31.8555 && lat < 31.8795 && lon < -116.6045 ? 'Centro' : lat >= 31.8555 ? 'Norte y este' : lat >= 31.808 ? 'Reforma y playa' : 'Chapultepec y sur';
 
+/** Dónde va la imagen (cuadrada) de un logo para que se vea entera y del mismo tamaño que las demás en un marco de w × h. Con letrero, deja libre la parte de abajo. */
+export const acomodar = ([x, y, a, b]: number[], w: number, h: number, letrero = false) => { const lado = Math.min((w * 80) / a, (h * (letrero ? 70 : 80)) / b, Math.min(w, h) * 1.4); return { lado, x: w / 2 - ((x + a / 2) / 100) * lado, y: h * (letrero ? 0.44 : 0.5) - ((y + b / 2) / 100) * lado }; };
 export const imagen = (c: Cafe, px = 360) => (c.foto === 'fb' ? `https://graph.facebook.com/${c.fb}/picture?width=${px}&height=${px}` : c.foto);
 const pedir = async (u: string): Promise<Lista> => { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) throw new Error(`lista: ${r.status}`); return r.json(); };
 /** La app del iPhone trae una copia adentro y busca la nueva en la página. */

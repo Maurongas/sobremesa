@@ -6,6 +6,7 @@ import WidgetKit
 enum Papel {
     static let rojo = Color(red: 165 / 255, green: 15 / 255, blue: 34 / 255), azul = Color(red: 10 / 255, green: 76 / 255, blue: 1), tinta = Color(red: 11 / 255, green: 11 / 255, blue: 12 / 255), postit = Color(red: 1, green: 224 / 255, blue: 113 / 255), gris = Color(red: 0.4, green: 0.4, blue: 0.42)
     nonisolated(unsafe) static var raiz: URL? = Bundle.main.resourceURL
+    static func color(_ hex: String) -> Color { let n = Int(hex.dropFirst(), radix: 16) ?? 0xffffff; return Color(red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255) }
     static func cartel(_ s: CGFloat) -> Font { .custom("LeagueGothic-Regular", fixedSize: s) }
     static func mano(_ s: CGFloat) -> Font { .custom("CoveredByYourGrace", fixedSize: s) }
     static func imagen(_ d: Data, _ px: Int = 700) -> CGImage? {
@@ -51,9 +52,18 @@ struct RegistrarVista: View {
 /// «Café de hoy»: uno distinto cada día, con su foto.
 struct CafeDeHoyVista: View {
     let nombre: String, donde: String, foto: CGImage?
+    /// Si es un logo con fondo liso: su color y dónde está el dibujo. Así se ve entero en cualquier tamaño.
+    var fondo: String? = nil, caja: [Double]? = nil
 
-    private func cara(_ w: CGFloat, _ h: CGFloat) -> some View {
-        ZStack { if let f = foto { Color.white; Image(decorative: f, scale: 1).resizable().enColor().scaledToFill() } else { Papel.azul; Papel.dibujo("taza").enColor().scaledToFit().padding(min(w, h) * 0.12) } }.frame(width: w, height: h).clipped()
+    /// La misma cuenta que `acomodar` en src/lib/datos.ts. `alto` y `centro` dicen qué franja del marco queda libre de letreros.
+    private func cara(_ w: CGFloat, _ h: CGFloat, alto: CGFloat = 0.8, centro: CGFloat = 0.5) -> some View {
+        ZStack {
+            if let f = foto, let hex = fondo, let c = caja, c.count == 4, c[2] > 0, c[3] > 0 {
+                let lado = min(w * 80 / c[2], h * alto * 100 / c[3], min(w, h) * 1.4)
+                Papel.color(hex)
+                Image(decorative: f, scale: 1).resizable().enColor().frame(width: lado, height: lado).position(x: w / 2 - ((c[0] + c[2] / 2) / 100 - 0.5) * lado, y: h * centro - ((c[1] + c[3] / 2) / 100 - 0.5) * lado)
+            } else if let f = foto { Color.white; Image(decorative: f, scale: 1).resizable().enColor().scaledToFill() } else { Papel.azul; Papel.dibujo("taza").enColor().scaledToFit().padding(min(w, h) * 0.12) }
+        }.frame(width: w, height: h).clipped()
     }
     private func partes(_ t: String, _ ancho: Int, _ max: Int) -> [(offset: Int, element: String)] { Array(Papel.renglones(t, ancho, max).enumerated()) }
 
@@ -65,7 +75,7 @@ struct CafeDeHoyVista: View {
     }
     private func chico(_ w: CGFloat, _ h: CGFloat) -> some View {
         ZStack {
-            cara(w, h)
+            cara(w, h, alto: partes(nombre, 17, 2).count > 1 ? 0.44 : 0.5, centro: 0.47)
             Nota(t: "Café de hoy", s: h * 0.115).frame(width: w, height: h, alignment: .topLeading).offset(x: h * 0.075, y: h * 0.085)
             VStack(spacing: 0) { ForEach(partes(nombre, 17, 2), id: \.offset) { Tira(t: $0.element, s: h * 0.082) } }.frame(width: w * 0.88, height: h, alignment: .bottom).offset(y: -h * 0.085)
         }.frame(width: w, height: h).clipped()
@@ -89,7 +99,7 @@ struct CafeDeHoyVista: View {
         return ZStack {
             Papel.dibujo("carton").enColor().scaledToFill().frame(width: w, height: h).clipped()
             Mar(ancho: w * 1.05).position(x: w / 2, y: h * 0.9 + w * 1.05 * 200 / 1100)
-            cara(f, f).padding(h * 0.021).background { Color.white.shadow(color: .black.opacity(0.35), radius: 4, y: 3) }.rotationEffect(.degrees(-2)).position(x: w * 0.5, y: h * 0.6)
+            cara(f, f, alto: 0.62, centro: 0.5).padding(h * 0.021).background { Color.white.shadow(color: .black.opacity(0.35), radius: 4, y: 3) }.rotationEffect(.degrees(-2)).position(x: w * 0.5, y: h * 0.6)
             VStack(spacing: -h * 0.004) { ForEach(partes(nombre.uppercased(), 15, 2), id: \.offset) { r in Renglon(t: r.element, s: h * 0.125).padding(.horizontal, h * 0.028).padding(.vertical, h * 0.008).background { Color.white.shadow(color: .black.opacity(0.3), radius: 2, y: 1.5) }.rotationEffect(.degrees(r.offset == 0 ? -1.4 : 1)).offset(x: r.offset == 0 ? -h * 0.014 : h * 0.014) } }.frame(width: w * 0.92, height: h, alignment: .top).offset(y: h * 0.05)
             Nota(t: "Café de hoy", s: h * 0.062).position(x: w * 0.25, y: h * 0.42)
             Papel.dibujo("estrella").enColor().frame(width: h * 0.23, height: h * 0.23).rotationEffect(.degrees(10)).position(x: w * 0.82, y: h * 0.78)

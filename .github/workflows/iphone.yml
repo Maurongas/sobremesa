@@ -20,7 +20,7 @@ jobs:
         run: |
           cp public/datos/cafes.json ios/App/Widgets/ && mkdir -p retratos
           swiftc -parse-as-library ios/App/Widgets/Datos.swift ios/App/Widgets/Vistas.swift scripts/retrato.swift -framework WidgetKit -o retrato
-          ./retrato ios/App/Widgets retratos && ls -lh retratos
+          ./retrato ios/App/Widgets retratos "Cafferela" "T-sia" "Casa Bonanza" && ls -lh retratos
       - uses: actions/upload-artifact@v7
         with: { name: retratos, path: retratos, retention-days: 14 }
       - name: Compilar para iPhone, sin firma

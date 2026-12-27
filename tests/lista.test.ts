@@ -13,3 +13,13 @@ describe('una lista pegada de Notas', () => {
   it('no inventa parecidos', () => { const l = ['Café Marea Alta', 'La Barca', 'Café del Puerto']; expect(mejor('El de la esquina', l)).toBeUndefined(); expect(mejor('Café', l)).toBeUndefined(); expect(igualdad('Aura', 'Aurora Café')).toBeLessThan(PARECE); });
   it('el agregado sin ubicación se junta solo si hay uno igual', () => { const g = { mios: [{ ...c('Niebla'), id: 'mio-1', lat: 0, lon: 0 }], visitas: [], quiero: ['mio-1'] } as unknown as Guardado; expect(adoptar(g, [c('Niebla')]).quiero).toEqual(['Niebla']); expect(adoptar(g, [c('Niebla'), { ...c('Niebla'), id: 'otro' }])).toEqual({}); });
 });
+
+describe('acomodar un logo', () => {
+  it('lo deja entero y centrado, sin importar cuánto aire traiga', async () => {
+    const { acomodar } = await import('../src/lib/datos');
+    for (const caja of [[0, 0, 100, 100], [30, 45, 40, 10], [3, 20, 94, 60]]) for (const [w, h] of [[100, 100], [1080, 600], [300, 420]]) {
+      const l = acomodar(caja, w, h), x0 = l.x + (caja[0] / 100) * l.lado, x1 = x0 + (caja[2] / 100) * l.lado, y0 = l.y + (caja[1] / 100) * l.lado, y1 = y0 + (caja[3] / 100) * l.lado;
+      expect(x0).toBeGreaterThan(0); expect(y0).toBeGreaterThan(0); expect(x1).toBeLessThan(w); expect(y1).toBeLessThan(h); expect((x0 + x1) / 2).toBeCloseTo(w / 2); expect((y0 + y1) / 2).toBeCloseTo(h / 2);
+    }
+  });
+});

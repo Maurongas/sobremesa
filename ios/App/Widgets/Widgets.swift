@@ -18,13 +18,13 @@ struct Registrar: Widget {
     var body: some WidgetConfiguration { StaticConfiguration(kind: "registrar", provider: Quieto()) { _ in RegistrarEntrada() }.configurationDisplayName("Registrar un café").description("Un toque y calificas donde estás.").supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular]).contentMarginsDisabled() }
 }
 
-struct Dia: TimelineEntry { let date: Date; let nombre: String; let donde: String; let foto: Data? }
+struct Dia: TimelineEntry { let date: Date; let nombre: String; let donde: String; let foto: Data?; var fondo: String? = nil; var caja: [Double]? = nil }
 struct Diario: TimelineProvider {
     static let muestra = Dia(date: .now, nombre: "Tu café de hoy", donde: "Ensenada", foto: nil)
     func placeholder(in context: Context) -> Dia { Self.muestra }
     private func hoy() async -> Dia {
         guard let c = Cafes.deHoy(await Cafes.lista(copia: Bundle.main.url(forResource: "cafes", withExtension: "json"))) else { return Self.muestra }
-        return Dia(date: .now, nombre: c.nombre, donde: c.dir ?? c.zona, foto: await Cafes.foto(c))
+        return Dia(date: .now, nombre: c.nombre, donde: c.dir ?? c.zona, foto: await Cafes.foto(c), fondo: c.fondo, caja: c.caja)
     }
     func getSnapshot(in context: Context, completion: @escaping (Dia) -> Void) { Task { completion(await hoy()) } }
     func getTimeline(in context: Context, completion: @escaping (Timeline<Dia>) -> Void) {
@@ -38,7 +38,7 @@ struct CafeDeHoyEntrada: View {
     @Environment(\.widgetFamily) var tamano
     let d: Dia
     var body: some View {
-        Group { if tamano == .accessoryRectangular { VStack(alignment: .leading, spacing: 1) { Label("Café de hoy", systemImage: "cup.and.saucer.fill").font(.caption2); Text(d.nombre.uppercased()).font(Papel.cartel(24)).lineLimit(1).minimumScaleFactor(0.6); Text(d.donde).font(.caption2).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading) } else { CafeDeHoyVista(nombre: d.nombre, donde: d.donde, foto: d.foto.flatMap { Papel.imagen($0) }) } }
+        Group { if tamano == .accessoryRectangular { VStack(alignment: .leading, spacing: 1) { Label("Café de hoy", systemImage: "cup.and.saucer.fill").font(.caption2); Text(d.nombre.uppercased()).font(Papel.cartel(24)).lineLimit(1).minimumScaleFactor(0.6); Text(d.donde).font(.caption2).lineLimit(1) }.frame(maxWidth: .infinity, alignment: .leading) } else { CafeDeHoyVista(nombre: d.nombre, donde: d.donde, foto: d.foto.flatMap { Papel.imagen($0) }, fondo: d.fondo, caja: d.caja) } }
             .containerBackground(.white, for: .widget).widgetURL(URL(string: "sobremesa://hoy")).accessibilityElement(children: .ignore).accessibilityLabel("Café de hoy: \(d.nombre), \(d.donde)")
     }
 }

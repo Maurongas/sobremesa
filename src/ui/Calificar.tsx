@@ -94,7 +94,7 @@ function Final({ v, c, valor, nueva, cambiar, bandeja }: { v: Visita; c: Cafe; v
   return <div ref={caja}>
     {nueva && k.total >= 90 && !quieto() && <Confeti />}
     <NombreCartel nombre={c.nombre} color={COLOR.rojo} max={104} />
-    <div className={`montada ${nueva ? 'revela' : ''}`}><button className="cambia" onClick={() => elegir.current?.click()} aria-label={v.foto ? 'Cambiar la foto' : 'Poner una foto de esta visita'}><Foto cafe={c} visita={v.foto ? v.id : undefined} px={720} color prisa />{nueva && <span className="antes" aria-hidden="true"><Foto cafe={c} visita={v.foto ? v.id : undefined} px={720} prisa /></span>}</button>
+    <div className={`montada ${nueva ? 'revela' : ''}`}><button className="cambia" onClick={() => elegir.current?.click()} aria-label={v.foto ? 'Cambiar la foto' : 'Poner una foto de esta visita'}><Foto cafe={c} visita={v.foto ? v.id : undefined} px={720} color prisa />{nueva && <span className="antes" aria-hidden="true"><Foto cafe={c} visita={v.foto ? v.id : undefined} px={720} prisa letrero /></span>}</button>
       {!v.foto && <button className="tirita tufoto" onClick={() => elegir.current?.click()}>+ Tu foto</button>}
       {puestas.map((p, i) => { const [x, y, g] = PEGUES[i % PEGUES.length]; return <motion.button key={p.id} layoutId={`t-${p.id}`} className={`tirita puesta ${p.tipo}`} style={{ left: `${x}%`, top: `${y}%`, rotate: g }} transition={RESORTE} onClick={() => quitar(p.tipo, p.id)} aria-label={`Quitar: ${p.texto}`}>{p.texto}</motion.button>; })}
       <Sub className="grande">{decir(k.total)}</Sub></div>

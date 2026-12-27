@@ -1,0 +1,6 @@
+{
+  "_": "Lo que se revisó a ojo, por número de página de Facebook. enteras: el robot las cree cortadas y están bien. malas: vienen cortadas o vacías. cerrados: su propia página dice que cerraron.",
+  "enteras": { "101636412532236": "Café Bon Día", "101489592568545": "La Choya café", "620427344685191": "Rousseau Cafeteria", "455254481232224": "Vigilia Cafetería", "103133128953900": "Coffee Point" },
+  "malas": { "478408882275727": "Café Alegra", "603787106301986": "La Dolce Vita Cafe", "274244739262962": "Pueblo Cafe Baja", "103455937929615": "Café Melotrón" },
+  "cerrados": { "103510092492320": "La Terraza Café" }
+}
