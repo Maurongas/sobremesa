@@ -1,6 +1,6 @@
 /** Dibuja lo que la app usa de papel: cartón, grano de película y el icono. Se corre a mano: npm run papel */
 import sharp from 'sharp';
-import { cartonPath, COLOR, estrella, rayones, trazos } from '../src/lib/figuras.ts';
+import { alto, cartonPath, COLOR, estrella, rayones, trazos } from '../src/lib/figuras.ts';
 
 let s = 7; const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 /** Ruido suave que se repite sin costura. */
@@ -22,7 +22,7 @@ for (const n of ['', '-1', '-2']) await sharp({ create: { width: 512, height: 51
 
 // Las piezas de los widgets, con las mismas figuras de la app.
 const pieza = (a, w, h, k, dentro, patron = '') => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * k}" height="${h * k}" viewBox="0 0 ${w} ${h}"><defs><pattern id="c" width="360" height="360" patternUnits="userSpaceOnUse"><image href="${c64}" width="360" height="360"/></pattern><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000" flood-opacity=".38"/></filter>${patron}</defs>${dentro}</svg>`)).png({ palette: true, quality: 92 }).toFile(`ios/App/Widgets/${a}.png`);
-const figura = (f, color, nivel) => { const d = cartonPath[f], t = trazos[f]; return `<defs><clipPath id="k"><path d="${d}"/></clipPath></defs><g filter="url(#s)"><path d="${d}" fill="url(#c)" stroke="url(#c)" stroke-width="40" stroke-linejoin="bevel"/><path d="${t}" fill="none" stroke="url(#c)" stroke-width="34" stroke-linejoin="bevel" stroke-linecap="square"/></g><g clip-path="url(#k)"><path d="${rayones[f][0]}" fill="none" stroke="${color}" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" pathLength="100" stroke-dasharray="${nivel * 100} 300"/></g><g fill="none" stroke="#0b0b0c" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/><path d="${t}"/></g>`; };
+const figura = (f, color, nivel) => { const d = cartonPath[f], t = trazos[f]; return `<defs><clipPath id="k"><path d="${d}"/></clipPath><clipPath id="n"><rect x="0" y="${alto[f][1] - (alto[f][1] - alto[f][0]) * nivel}" width="300" height="300"/></clipPath></defs><g filter="url(#s)"><path d="${d}" fill="url(#c)" stroke="url(#c)" stroke-width="40" stroke-linejoin="bevel"/><path d="${t}" fill="none" stroke="url(#c)" stroke-width="34" stroke-linejoin="bevel" stroke-linecap="square"/></g><g clip-path="url(#k)"><g clip-path="url(#n)"><path d="${rayones[f][0]}" fill="none" stroke="${color}" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round"/></g></g><g fill="none" stroke="#0b0b0c" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/><path d="${t}"/></g>`; };
 const onda = (y, i) => { let d = `M-40 ${y}`; for (let x = 0; x < 13; x++) d += ` q24 ${-15 - ((x * (i + 3)) % 6)} 48 0 t48 0`; return d; };
 await pieza('taza', 330, 330, 1.6, `<g transform="translate(15 10)">${figura('taza', COLOR.azul, 0.72)}</g>`);
 await pieza('estrella', 240, 240, 1.4, `<g transform="translate(120 116)"><path d="${estrella(6)}" fill="url(#c)" stroke="#7a5630" stroke-width="3" filter="url(#s)"/><path d="M-26 -2H30M2 -30V26" stroke="#0b0b0c" stroke-width="13" stroke-linecap="round" fill="none"/></g>`);
