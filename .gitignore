@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+ipa
+*.log
+.DS_Store
+ios/App/App/public
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
+ios/DerivedData
+ios/App/Widgets/cafes.json

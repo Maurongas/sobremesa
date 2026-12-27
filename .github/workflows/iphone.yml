@@ -1,0 +1,38 @@
+# Compila la app con sus widgets en una Mac y deja un .ipa sin firmar para instalarlo con Sideloadly.
+# Los minutos de Mac cuentan 10 veces: solo corre a mano, en Actions > iPhone > Run workflow.
+name: iPhone
+on:
+  workflow_dispatch:
+    inputs:
+      ipa: { description: Compilar el .ipa, type: boolean, default: true }
+concurrency: { group: iphone, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci && npm run build
+      - name: Retratar los widgets
+        run: |
+          cp public/datos/cafes.json ios/App/Widgets/ && mkdir -p retratos
+          swiftc -parse-as-library ios/App/Widgets/Datos.swift ios/App/Widgets/Vistas.swift scripts/retrato.swift -framework WidgetKit -o retrato
+          ./retrato ios/App/Widgets retratos && ls -lh retratos
+      - uses: actions/upload-artifact@v7
+        with: { name: retratos, path: retratos, retention-days: 14 }
+      - name: Compilar para iPhone, sin firma
+        if: inputs.ipa
+        run: |
+          npx cap sync ios
+          gem list -i xcodeproj > /dev/null || gem install xcodeproj --no-document
+          ruby scripts/widgets.rb
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > iphone.log 2>&1 || { grep -E "error:" iphone.log | head -30; tail -40 iphone.log; exit 1; }
+          ls build/Build/Products/Release-iphoneos/App.app/PlugIns
+          mkdir -p ipa/Payload && cp -R build/Build/Products/Release-iphoneos/App.app ipa/Payload/ && cd ipa && zip -qry Sobremesa.ipa Payload && ls -lh Sobremesa.ipa
+      - uses: actions/upload-artifact@v7
+        if: inputs.ipa
+        with: { name: sobremesa-ipa, path: ipa/Sobremesa.ipa, retention-days: 30 }

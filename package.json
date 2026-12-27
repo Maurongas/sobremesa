@@ -1,0 +1,44 @@
+{
+  "name": "sobremesa",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Los cafés de Ensenada: a cuáles han ido, cuáles faltan y qué tal estuvieron.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "cafes": "node robot/actualizar.mjs",
+    "papel": "node scripts/papel.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@fontsource/covered-by-your-grace": "^6.0.0",
+    "@fontsource/league-gothic": "^6.0.0",
+    "idb": "^8.0.4",
+    "maplibre-gl": "^6.23.1",
+    "motion": "^15.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@duckdb/node-api": "^2.0.1-r.2",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

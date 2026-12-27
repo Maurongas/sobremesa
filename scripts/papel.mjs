@@ -1,0 +1,31 @@
+/** Dibuja lo que la app usa de papel: cartón, grano de película y el icono. Se corre a mano: npm run papel */
+import sharp from 'sharp';
+import { cartonPath, COLOR, estrella, rayones, trazos } from '../src/lib/figuras.ts';
+
+let s = 7; const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+/** Ruido suave que se repite sin costura. */
+const nube = (n, c) => { const g = Array.from({ length: c * c }, r); return (x, y) => { const u = (x / n) * c, v = (y / n) * c, i = Math.floor(u), j = Math.floor(v), f = (t) => t * t * (3 - 2 * t), a = f(u - i), b = f(v - j), q = (k, l) => g[(l % c) * c + (k % c)]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; };
+
+const N = 360, carton = Buffer.alloc(N * N * 3), n1 = nube(N, 5), n2 = nube(N, 24), n3 = nube(N, 90), luz = new Float32Array(N * N);
+for (let k = 0; k < 950; k++) { let x = r() * N, y = r() * N, a = (r() - 0.5) * 0.9 + (r() < 0.2 ? 1.4 : 0); const l = 6 + r() * 26, t = r() < 0.55 ? -0.085 : 0.075; for (let i = 0; i < l; i++) { a += (r() - 0.5) * 0.16; x += Math.cos(a); y += Math.sin(a); luz[((Math.round(y) + N * 4) % N) * N + ((Math.round(x) + N * 4) % N)] += t; } }
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, v = 1 + (n1(x, y) - 0.5) * 0.09 + (n2(x, y) - 0.5) * 0.08 + (n3(x, y) - 0.5) * 0.09 + (r() - 0.5) * 0.05 + luz[i]; [199, 157, 108].forEach((c, k) => { carton[i * 3 + k] = Math.max(0, Math.min(255, c * v)); }); }
+await sharp(carton, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 82 }).toFile('public/carton.webp');
+
+const G = 180, grano = Buffer.alloc(G * G * 4); for (let i = 0; i < G * G; i++) { const v = r() + r() + r() - 1.5; grano.fill(v > 0 ? 255 : 0, i * 4, i * 4 + 3); grano[i * 4 + 3] = Math.min(255, Math.abs(v) * 74); }
+await sharp(grano, { raw: { width: G, height: G, channels: 4 } }).png({ palette: true }).toFile('public/grano.png');
+
+const c64 = `data:image/png;base64,${(await sharp('public/carton.webp').png().toBuffer()).toString('base64')}`, ola = (y, f, a = 15) => { let d = `M-20 ${y}`; for (let x = -20; x < 540; x += 64) d += ` q16 ${-a - ((x * f) % 5)} 32 0 t32 0`; return d; };
+const icono = (px, margen = 0, a = `public/icono-${px}.png`) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512"><defs><pattern id="c" width="360" height="360" patternUnits="userSpaceOnUse"><image href="${c64}" width="360" height="360"/></pattern><filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#001a66" flood-opacity=".45"/></filter></defs><rect width="512" height="512" fill="#0a4cff"/><g fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round" opacity=".96">${[352, 392, 432, 472].map((y, i) => `<path d="${ola(y, i + 2)}"/>`).join('')}</g><g transform="translate(${256} ${222}) scale(${1.92 - margen}) rotate(-7)" filter="url(#s)"><path d="${estrella(3)}" fill="url(#c)"/></g><g transform="translate(256 226) scale(.5) rotate(-7) translate(-150 -150)" fill="none" stroke="#0b0b0c" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"><path d="${cartonPath.taza}"/><path d="M214 118 C262 104 268 196 206 196"/></g></svg>`)).resize(px, px).flatten({ background: '#0a4cff' }).png().toFile(a);
+await Promise.all([icono(180), icono(192), icono(512), icono(1024, 0, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')]);
+for (const n of ['', '-1', '-2']) await sharp({ create: { width: 512, height: 512, channels: 3, background: '#ffffff' } }).png().toFile(`ios/App/App/Assets.xcassets/Splash.imageset/splash-2732x2732${n}.png`);
+
+
+// Las piezas de los widgets, con las mismas figuras de la app.
+const pieza = (a, w, h, k, dentro, patron = '') => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * k}" height="${h * k}" viewBox="0 0 ${w} ${h}"><defs><pattern id="c" width="360" height="360" patternUnits="userSpaceOnUse"><image href="${c64}" width="360" height="360"/></pattern><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000" flood-opacity=".38"/></filter>${patron}</defs>${dentro}</svg>`)).png({ palette: true, quality: 92 }).toFile(`ios/App/Widgets/${a}.png`);
+const figura = (f, color, nivel) => { const d = cartonPath[f], t = trazos[f]; return `<defs><clipPath id="k"><path d="${d}"/></clipPath></defs><g filter="url(#s)"><path d="${d}" fill="url(#c)" stroke="url(#c)" stroke-width="40" stroke-linejoin="bevel"/><path d="${t}" fill="none" stroke="url(#c)" stroke-width="34" stroke-linejoin="bevel" stroke-linecap="square"/></g><g clip-path="url(#k)"><path d="${rayones[f][0]}" fill="none" stroke="${color}" stroke-width="13.5" stroke-linejoin="round" stroke-linecap="round" pathLength="100" stroke-dasharray="${nivel * 100} 300"/></g><g fill="none" stroke="#0b0b0c" stroke-width="6.5" stroke-linejoin="round" stroke-linecap="round"><path d="${d}"/><path d="${t}"/></g>`; };
+const onda = (y, i) => { let d = `M-40 ${y}`; for (let x = 0; x < 13; x++) d += ` q24 ${-15 - ((x * (i + 3)) % 6)} 48 0 t48 0`; return d; };
+await pieza('taza', 330, 330, 1.6, `<g transform="translate(15 10)">${figura('taza', COLOR.azul, 0.72)}</g>`);
+await pieza('estrella', 240, 240, 1.4, `<g transform="translate(120 116)"><path d="${estrella(6)}" fill="url(#c)" stroke="#7a5630" stroke-width="3" filter="url(#s)"/><path d="M-26 -2H30M2 -30V26" stroke="#0b0b0c" stroke-width="13" stroke-linecap="round" fill="none"/></g>`);
+await pieza('hueca', 220, 220, 0.8, `<path transform="translate(110 110)" d="${estrella(3)}" fill="none" stroke="#0b0b0c" stroke-width="7" stroke-dasharray="17 13" stroke-linejoin="round" opacity=".6"/>`);
+await pieza('mar', 1100, 400, 1, `<path d="M0 34 ${Array.from({ length: 12 }, (_, i) => `q23 ${-26 - (i % 3) * 5} 46 0 t46 0`).join(' ')} V400 H0 Z" fill="${COLOR.azul}"/><g fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="7" stroke-linecap="round">${[84, 134, 184, 234, 284, 334, 384].map((y, i) => `<path d="${onda(y, i)}"/>`).join('')}</g>`);
+await sharp('public/carton.webp').png({ palette: true }).toFile('ios/App/Widgets/carton.png'); console.log('papel listo');
