@@ -1,7 +1,7 @@
 {
   "name": "sobremesa",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Los cafés de Ensenada: a cuáles han ido, cuáles faltan y qué tal estuvieron.",
   "scripts": {
