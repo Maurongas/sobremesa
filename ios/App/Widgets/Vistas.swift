@@ -1,5 +1,6 @@
 import ImageIO
 import SwiftUI
+import WidgetKit
 
 /// Las piezas de papel de la app, en el widget.
 enum Papel {
